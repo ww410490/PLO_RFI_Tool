@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upswing PLO Preflop RFI 查詢小工具 v3</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: #2d2d2d;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        h1 {
+            text-align: center;
+            color: #ff4500;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: bold;
+            color: #ddd;
+            font-size: 1.05em;
+        }
+        
+        /* 52張牌矩陣樣式 */
+        .deck-container {
+            display: grid;
+            grid-template-rows: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 25px;
+            background: #151515;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        .suit-row {
+            display: grid;
+            grid-template-columns: repeat(13, 1fr);
+            gap: 6px;
+            min-width: 650px;
+        }
+        .poker-card {
+            background: #fff;
+            color: #000;
+            text-align: center;
+            padding: 12px 0;
+            font-weight: bold;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .poker-card.suit-s { color: #222; }
+        .poker-card.suit-h { color: #d32f2f; }
+        .poker-card.suit-d { color: #1976d2; } 
+        .poker-card.suit-c { color: #388e3c; } 
+        
+        .poker-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+        }
+        .poker-card.selected {
+            background: #ff4500 !important;
+            color: #fff !important;
+            box-shadow: 0 0 10px #ff4500;
+            transform: translateY(-4px);
+        }
+
+        /* 已選手牌顯示區 */
+        .selected-display {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0 30px 0;
+            min-height: 80px;
+        }
+        .display-slot {
+            width: 65px;
+            height: 85px;
+            border: 2px dashed #555;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6em;
+            font-weight: bold;
+            background: #2a2a2a;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .display-slot.filled {
+            background: white;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+        .display-slot:hover {
+            border-color: #ff4500;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #ff4500;
+            border: none;
+            color: white;
+            font-size: 1.15em;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        button:hover {
+            background: #e03d00;
+        }
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .result-box {
+            margin-top: 30px;
+            padding: 22px;
+            background: #1e1e1e;
+            border-left: 5px solid #ff4500;
+            border-radius: 6px;
+        }
+        .result-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #ff4500;
+        }
+        .pos-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            text-align: center;
+        }
+        .pos-card {
+            padding: 18px 5px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 1em;
+        }
+        .status-yes { background-color: #2e7d32; color: #fff; }
+        .status-maybe { background-color: #f57c00; color: #fff; }
+        .status-no { background-color: #c62828; color: #b0bec5; opacity: 0.4; }
+        
+        .hint-text {
+            font-size: 0.85em;
+            color: #aaa;
+            margin-top: -15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Upswing PLO Preflop RFI 判斷器</h1>
+    <div class="subtitle">根據 MonkerSolver 10/20 Rake 模擬精確四張牌矩陣</div>
+
+    <div style="background: #222; padding: 20px; border-radius: 8px; border: 1px solid #444; margin-top: 15px;">
+        <label>請從下方撲克牌矩陣中點選 4 張起手牌：</label>
+        
+        <div class="deck-container" id="poker-deck"></div>
+
+        <div class="hint-text">※ 點選下方撲克牌可直接加入；點擊上方已選格子可將該牌移除。</div>
+
+        <label style="text-align: center; margin-bottom: 5px;">當前已選擇手牌</label>
+        <div class="selected-display">
+            <div class="display-slot" id="slot-0" onclick="removeCardByIndex(0)">-</div>
+            <div class="display-slot" id="slot-1" onclick="removeCardByIndex(1)">-</div>
+            <div class="display-slot" id="slot-2" onclick="removeCardByIndex(2)">-</div>
+            <div class="display-slot" id="slot-3" onclick="removeCardByIndex(3)">-</div>
+        </div>
+
+        <button id="btn-exact-calc" onclick="calculateRFI()" disabled>請先選滿 4 張牌</button>
+    </div>
+
+    <div id="result-area" class="result-box" style="display:none;">
+        <div class="result-title" id="hand-parsed-title">手牌分析結果</div>
+        <p style="margin-top:0; color:#ccc; font-size: 1.05em;" id="hand-description"></p>
+        
+        <div style="margin-bottom: 12px; font-weight: bold; color: #ddd;">各位置 RFI 開牌建議：</div>
+        <div class="pos-grid">
+            <div class="pos-card" id="pos-UTG">槍口位<br>UTG</div>
+            <div class="pos-card" id="pos-HJ">劫持位<br>HJ</div>
+            <div class="pos-card" id="pos-CO">關位<br>CO</div>
+            <div class="pos-card" id="pos-BTN">鈕扣位<br>BTN</div>
+            <div class="pos-card" id="pos-SB">小盲位<br>SB</div>
+        </div>
+        
+        <div style="margin-top:20px; font-size:0.88em; color:#aaa; text-align: center;">
+            <span style="display:inline-block; width:15px; height:15px; background:#2e7d32; vertical-align:middle; border-radius:3px;"></span> 100% 必須開牌 | 
+            <span style="display:inline-block; width:15px; height:15px; background:#f57c00; vertical-align:middle; border-radius:3px;"></span> 混合策略 (依牌面微調) | 
+            <span style="display:inline-block; width:15px; height:15px; background:#c62828; vertical-align:middle; border-radius:3px;"></span> 棄牌 (Fold)
+        </div>
+    </div>
+</div>
+
+<script>
+    // Upswing RFI Matrix Data
+    const rfiDatabase = {
+        "PAIRS": {
+            "AA": { UTG: [100, 100, 100], HJ: [100, 100, 100], CO: [100, 100, 100], BTN: [100, 100, 100], SB: [33, 84, 93] },
+            "KK": { UTG: [100, 78, 35],   HJ: [100, 90, 55],   CO: [100, 97, 88],   BTN: [100, 99, 96],  SB: [49, 74, 32] },
+            "QQ": { UTG: [87, 43, 24],    HJ: [93, 61, 31],    CO: [100, 77, 46],   BTN: [100, 98, 86],  SB: [72, 72, 50] },
+            "JJ": { UTG: [76, 34, 15],    HJ: [83, 43, 20],    CO: [93, 65, 32],    BTN: [100, 92, 66],  SB: [74, 67, 45] },
+            "TT": { UTG: [57, 33, 10],    HJ: [71, 36, 17],    CO: [84, 59, 27],    BTN: [100, 83, 63],  SB: [72, 62, 44] },
+            "99-66": { UTG: [49, 14, 2],  HJ: [57, 20, 3],     CO: [68, 32, 6],     BTN: [90, 58, 19],   SB: [73, 40, 13] },
+            "55-22": { UTG: [23, 6, 1],   HJ: [32, 7, 1],      CO: [45, 10, 1],     BTN: [76, 28, 3],    SB: [43, 8, 1] }
+        },
+        "NON_PAIRS": {
+            "0G": { UTG: [90, 71, 20], HJ: [90, 78, 30], CO: [90, 80, 30], BTN: [97, 80, 40], SB: [67, 52, 30] },
+            "1G": { UTG: [93, 49, 11], HJ: [93, 55, 15], CO: [93, 65, 22], BTN: [94, 81, 41], SB: [72, 48, 19] },
+            "2G": { UTG: [58, 16, 4],  HJ: [61, 19, 8],  CO: [67, 27, 2],  BTN: [72, 48, 29], SB: [51, 39, 5] },
+            "AKT": { UTG: [100, 64, 0], HJ: [100, 77, 6], CO: [100, 99, 13], BTN: [100, 100, 100], SB: [77, 77, 25] },
+            "A96": { UTG: [72, 25, 0],  HJ: [76, 36, 0],  CO: [90, 49, 2],  BTN: [100, 73, 35], SB: [74, 54, 18] },
+            "A52": { UTG: [49, 7, 0],   HJ: [57, 10, 0],  CO: [76, 20, 0],  BTN: [93, 43, 2],   SB: [64, 15, 0] },
+            "OtherA": { UTG: [69, 2, 0], HJ: [81, 10, 0], CO: [95, 30, 0],  BTN: [100, 77, 6],  SB: [84, 42, 0] },
+            "Other": { UTG: [20, 1, 0],  HJ: [25, 1, 0],  CO: [36, 6, 0],   BTN: [60, 20, 3],   SB: [39, 13, 0] }
+        }
+    };
+
+    const cardOrder = "23456789TJQKA";
+    const suitsData = [
+        { key: 's', symbol: '♠', name: 'suit-s' },
+        { key: 'h', symbol: '♥', name: 'suit-h' },
+        { key: 'd', symbol: '♦', name: 'suit-d' },
+        { key: 'c', symbol: '♣', name: 'suit-c' }
+    ];
+
+    let selectedCards = []; 
+
+    function initDeck() {
+        const deckContainer = document.getElementById('poker-deck');
+        deckContainer.innerHTML = '';
+
+        suitsData.forEach(suit => {
+            const row = document.createElement('div');
+            row.className = 'suit-row';
+            
+            const reversedValues = cardOrder.split('').reverse();
+            reversedValues.forEach(val => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `poker-card ${suit.name}`;
+                cardEl.innerText = val + suit.symbol;
+                cardEl.id = `card-${suit.key}${val}`;
+                cardEl.onclick = () => toggleCard(val, suit.key);
+                row.appendChild(cardEl);
+            });
+            deckContainer.appendChild(row);
+        });
+    }
+
+    function toggleCard(val, suitKey) {
+        const cardId = `card-${suitKey}${val}`;
+        const index = selectedCards.findIndex(c => c.v === val && c.s === suitKey);
+
+        if (index > -1) {
+            removeCardByIndex(index);
+        } else {
+            if (selectedCards.length < 4) {
+                selectedCards.push({ v: val, s: suitKey });
+                document.getElementById(cardId).classList.add('selected');
+                updateSelectedDisplay();
+            }
+        }
+    }
+
+    function removeCardByIndex(index) {
+        if (index >= selectedCards.length) return;
+        const card = selectedCards[index];
+        const cardId = `card-${card.s}${card.v}`;
+        
+        const el = document.getElementById(cardId);
+        if (el) el.classList.remove('selected');
+        
+        selectedCards.splice(index, 1);
+        updateSelectedDisplay();
+    }
+
+    function updateSelectedDisplay() {
+        const suitSymbols = { s: '♠', h: '♥', d: '♦', c: '♣' };
+        
+        for (let i = 0; i < 4; i++) {
+            const slot = document.getElementById(`slot-${i}`);
+            if (i < selectedCards.length) {
+                const card = selectedCards[i];
+                slot.innerText = card.v + suitSymbols[card.s];
+                slot.className = `display-slot filled suit-${card.s}`;
+                
+                if (card.s === 's') slot.style.color = '#222';
+                else if (card.s === 'h') slot.style.color = '#d32f2f';
+                else if (card.s === 'd') slot.style.color = '#1976d2';
+                else if (card.s === 'c') slot.style.color = '#388e3c';
+            } else {
+                slot.innerText = '-';
+                slot.className = 'display-slot';
+                slot.style.color = '#555';
+            }
+        }
+
+        const btn = document.getElementById('btn-exact-calc');
+        if (selectedCards.length === 4) {
+            btn.disabled = false;
+            btn.innerText = "自動分析起手牌 RFI";
+        } else {
+            btn.disabled = true;
+            btn.innerText = `請先選滿 4 張牌 (目前已選 ${selectedCards.length} 張)`;
+        }
+    }
+
+    function calculateRFI() {
+        if (selectedCards.length !== 4) return;
+
+        let handType = ""; 
+        let subClass = ""; 
+        let suitType = ""; 
+        let suitIndex = 0; 
+        let desc = "";
+
+        let cards = [...selectedCards].sort((a,b) => cardOrder.indexOf(b.v) - cardOrder.indexOf(a.v));
+        const vals = cards.map(c => c.v);
+        const suits = cards.map(c => c.s);
+        const suitSymbols = { s: '♠', h: '♥', d: '♦', c: '♣' };
+        const handString = cards.map(c => c.v + suitSymbols[c.s]).join(" ");
+
+        // 1. 判斷同花結構
+        let suitCounts = {};
+        suits.forEach(s => suitCounts[s] = (suitCounts[s] || 0) + 1);
+        let counts = Object.values(suitCounts).sort((a,b) => b-a);
+
+        if (counts[0] === 2 && counts[1] === 2) {
+            suitType = "ds"; 
+        } else if (counts[0] >= 2) {
+            suitType = "ss"; 
+        } else {
+            suitType = "r";  
+        }
+
+        // 2. 判斷成對/牌型類別
+        let valCounts = {};
+        vals.forEach(v => valCounts[v] = (valCounts[v] || 0) + 1);
+        let maxCount = Math.max(...Object.values(valCounts));
+
+        if (maxCount >= 2) {
+            handType = "PAIRS";
+            let pairedVal = "";
+            for(let v of vals) {
+                if(valCounts[v] >= 2) { pairedVal = v; break; }
+            }
+            
+            if (pairedVal === 'A') subClass = "AA";
+            else if (pairedVal === 'K') subClass = "KK";
+            else if (pairedVal === 'Q') subClass = "QQ";
+            else if (pairedVal === 'J') subClass = "JJ";
+            else if (pairedVal === 'T') subClass = "TT";
+            else if ("9876".includes(pairedVal)) subClass = "99-66";
+            else subClass = "55-22";
+            
+            desc = `解析手牌: ${handString} (${suitType.toUpperCase()}) -> 歸類為對子 [${subClass}]`;
+        } else {
+            handType = "NON_PAIRS";
+            
+            let ranks = vals.map(v => cardOrder.indexOf(v)); 
+            let totalSpan = ranks[0] - ranks[3];
+            
+            let hasAce = vals.includes('A');
+            let broadwayCount = vals.filter(v => "KQT".includes(v)).length; 
+            let midCount = vals.filter(v => "9876".includes(v)).length;
+            let lowCount = vals.filter(v => "5432".includes(v)).length;
+
+            if (totalSpan === 3) {
+                subClass = "0G"; 
+            } else if (totalSpan === 4) {
+                subClass = "1G"; 
+            } else if (totalSpan === 5) {
+                subClass = "2G"; 
+            } else if (hasAce) {
+                if (broadwayCount >= 2) subClass = "AKT";
+                else if (midCount >= 2) subClass = "A96";
+                else if (lowCount >= 2) subClass = "A52";
+                else subClass = "OtherA";
+            } else {
+                subClass = "Other";
+            }
+            
+            desc = `解析手牌: ${handString} (${suitType.toUpperCase()}) -> 歸類為非對子結構 [${subClass}]`;
+        }
+
+        suitIndex = (suitType === "ds") ? 0 : (suitType === "ss" ? 1 : 2);
+        const data = rfiDatabase[handType][subClass];
+        
+        document.getElementById('hand-description').innerText = desc;
+        updatePosDOM("UTG", data.UTG[suitIndex]);
+        updatePosDOM("HJ", data.HJ[suitIndex]);
+        updatePosDOM("CO", data.CO[suitIndex]);
+        updatePosDOM("BTN", data.BTN[suitIndex]);
+        updatePosDOM("SB", data.SB[suitIndex]);
+
+        document.getElementById('result-area').style.display = 'block';
+    }
+
+    function updatePosDOM(pos, freq) {
+        const el = document.getElementById(`pos-${pos}`);
+        let text = "";
+        let cssClass = "";
+
+        if (freq === 100) {
+            text = "100% 開牌";
+            cssClass = "status-yes";
+        } else if (freq === 0) {
+            text = "棄牌 (0%)";
+            cssClass = "status-no";
+        } else {
+            text = `混合策略 (${freq}%)`;
+            cssClass = "status-maybe";
+        }
+
+        el.className = `pos-card ${cssClass}`;
+        el.innerHTML = `${getPosName(pos)}<br><b style="font-size:1.1em;">${text}</b>`;
+    }
+
+    function getPosName(pos) {
+        if(pos === "UTG") return "槍口位 (UTG)";
+        if(pos === "HJ") return "劫持位 (HJ)";
+        if(pos === "CO") return "關位 (CO)";
+        if(pos === "BTN") return "鈕扣位 (BTN)";
+        if(pos === "SB") return "小盲位 (SB)";
+        return pos;
+    }
+
+    window.onload = function() {
+        initDeck();
+    };
+</script>
+</body>
+</html>
