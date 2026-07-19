@@ -558,7 +558,7 @@
         const cleanQuery = searchQuery.replace(/[\[\]]/g, '');
         const sortedQuery = cleanQuery.split('').sort().join('');
 
-        let filteredItems = items.filter(item => Number(item.weight) === 1);
+        let filteredItems = items.filter(item => Number(item.weight) >=0.5); //改成>=0.5
 
         if (cleanQuery) {
             filteredItems = filteredItems.filter(item => {
