@@ -1,462 +1,605 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upswing PLO Preflop RFI 查詢小工具 v3</title>
+    <title>奧馬哈 (PLO) 開牌範圍表</title>
+    
+    <!-- 1. 首先引入核心設定檔 -->
+    <script src="config.js"></script>
+
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #1a1a1a;
-            color: #f5f5f5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
             margin: 0;
-            padding: 20px;
+            padding: 30px 20px;
         }
-        .container {
-            max-width: 950px;
+        .dashboard {
+            max-width: 1100px;
             margin: 0 auto;
-            background: #2d2d2d;
-            padding: 30px;
+            background: #1e293b;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 35px;
+            border: 1px solid #334155;
+        }
+        .header {
+            border-bottom: 2px solid #334155;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+            color: #38bdf8;
+            font-weight: 700;
+        }
+        .header p {
+            margin: 8px 0 0 0;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+        
+        /* ─── 全新核心：總搜尋決策面板樣式 ─── */
+        .global-search-card {
+            background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+            border: 2px solid #4f46e5;
             border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            padding: 24px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.2);
         }
-        h1 {
-            text-align: center;
-            color: #ff4500;
-            margin-bottom: 5px;
-        }
-        .subtitle {
-            text-align: center;
-            color: #aaa;
-            font-size: 0.9em;
-            margin-bottom: 25px;
-        }
-        label {
-            display: block;
-            margin-bottom: 12px;
-            font-weight: bold;
-            color: #ddd;
-            font-size: 1.05em;
-        }
-        
-        /* 52張牌矩陣樣式 */
-        .deck-container {
-            display: grid;
-            grid-template-rows: repeat(4, 1fr);
-            gap: 8px;
-            margin-bottom: 25px;
-            background: #151515;
-            padding: 15px;
-            border-radius: 8px;
-            overflow-x: auto;
-        }
-        .suit-row {
-            display: grid;
-            grid-template-columns: repeat(13, 1fr);
-            gap: 6px;
-            min-width: 650px;
-        }
-        .poker-card {
-            background: #fff;
-            color: #000;
-            text-align: center;
-            padding: 12px 0;
-            font-weight: bold;
-            font-size: 1.1em;
-            border-radius: 5px;
-            cursor: pointer;
-            user-select: none;
-            transition: all 0.15s ease;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-        }
-        .poker-card.suit-s { color: #222; }
-        .poker-card.suit-h { color: #d32f2f; }
-        .poker-card.suit-d { color: #1976d2; } 
-        .poker-card.suit-c { color: #388e3c; } 
-        
-        .poker-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
-        }
-        .poker-card.selected {
-            background: #ff4500 !important;
-            color: #fff !important;
-            box-shadow: 0 0 10px #ff4500;
-            transform: translateY(-4px);
-        }
-
-        /* 已選手牌顯示區 */
-        .selected-display {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            margin: 20px 0 30px 0;
-            min-height: 80px;
-        }
-        .display-slot {
-            width: 65px;
-            height: 85px;
-            border: 2px dashed #555;
-            border-radius: 6px;
+        .global-search-title {
+            font-size: 18px;
+            color: #818cf8;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 15px;
             display: flex;
             align-items: center;
-            justify-content: center;
-            font-size: 1.6em;
-            font-weight: bold;
-            background: #2a2a2a;
+            gap: 8px;
+        }
+        .global-search-box {
+            display: flex;
+            gap: 12px;
+        }
+        .global-input {
+            flex: 1;
+            background: #1e293b;
+            color: #ffffff;
+            border: 2px solid #475569;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .global-input:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 0 12px rgba(129, 140, 248, 0.4);
+        }
+        .global-btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 0 24px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 8px;
             cursor: pointer;
             transition: all 0.2s;
-            user-select: none;
         }
-        .display-slot.filled {
-            background: white;
-            border: 2px solid #fff;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-        }
-        .display-slot:hover {
-            border-color: #ff4500;
-        }
-
-        button {
-            width: 100%;
-            padding: 14px;
-            background: #ff4500;
-            border: none;
-            color: white;
-            font-size: 1.15em;
-            font-weight: bold;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background 0.2s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
-        }
-        button:hover {
-            background: #e03d00;
-        }
-        button:disabled {
-            background: #555;
-            cursor: not-allowed;
-            box-shadow: none;
-        }
-        .result-box {
-            margin-top: 30px;
-            padding: 22px;
-            background: #1e1e1e;
-            border-left: 5px solid #ff4500;
-            border-radius: 6px;
-        }
-        .result-title {
-            font-size: 1.3em;
-            font-weight: bold;
-            margin-bottom: 15px;
-            color: #ff4500;
-        }
-        .pos-grid {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 12px;
-            text-align: center;
-        }
-        .pos-card {
-            padding: 18px 5px;
-            border-radius: 6px;
-            font-weight: bold;
-            font-size: 1em;
-        }
-        .status-yes { background-color: #2e7d32; color: #fff; }
-        .status-maybe { background-color: #f57c00; color: #fff; }
-        .status-no { background-color: #c62828; color: #b0bec5; opacity: 0.4; }
+        .global-btn:hover { background: #6366f1; }
         
-        .hint-text {
-            font-size: 0.85em;
-            color: #aaa;
-            margin-top: -15px;
-            margin-bottom: 20px;
-            text-align: center;
+        /* 決策結果展示網格 */
+        .decision-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
         }
+        .decision-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .decision-box.open-action {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+        .decision-box.fold-action {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.05);
+            opacity: 0.6;
+        }
+        .pos-label { font-size: 14px; color: #94a3b8; font-weight: 600; margin-bottom: 6px;}
+        .action-label { font-size: 18px; font-weight: 800; }
+        .action-open { color: #10b981; }
+        .action-fold { color: #64748b; }
+        .ev-label { font-size: 12px; color: #fbbf24; margin-top: 4px; font-family: monospace; }
+
+        /* 原有看板樣式維持 */
+        .nav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 15px;
+        }
+        .tab-btn {
+            background: #0f172a;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover { background: #1e293b; color: #38bdf8; }
+        .tab-btn.active {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+            box-shadow: 0 0 12px rgba(2, 132, 199, 0.4);
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        @media (max-width: 768px) {
+            .controls-grid { grid-template-columns: 1fr; }
+        }
+        .legend {
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            border: 1px solid #334155;
+            flex-wrap: wrap;
+        }
+        .legend-title { color: #94a3b8; font-weight: 600; }
+        .suit-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .search-box-container {
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .search-input {
+            width: 100%;
+            background: #1e293b;
+            color: #ffffff;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 14px;
+            box-sizing: border-box;
+            font-weight: 600;
+        }
+        .search-input:focus { outline: none; border-color: #38bdf8; }
+        .data-section {
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        th {
+            background-color: #1e293b;
+            color: #94a3b8;
+            font-weight: 600;
+            padding: 14px 16px;
+            font-size: 13px;
+            text-transform: uppercase;
+            border-bottom: 2px solid #334155;
+        }
+        td { padding: 14px 16px; border-bottom: 1px solid #334155; font-size: 15px; vertical-align: middle; }
+        tr:hover { background-color: #1e293b; }
+        .card-container { display: inline-flex; gap: 5px; }
+        .poker-card {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 50px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .poker-card .suit { font-size: 11px; margin-top: -2px; }
+        .weight-text { color: #34d399; font-weight: 600; }
+        .ev-text { color: #fbbf24; font-weight: 600; font-family: monospace; font-size: 15px; }
+        .empty-state { text-align: center; color: #64748b; padding: 40px; font-style: italic; }
+        .stats-badge { font-size: 12px; background: #334155; color: #94a3b8; padding: 2px 8px; border-radius: 12px; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Upswing PLO Preflop RFI 判斷器</h1>
-    <div class="subtitle">根據 MonkerSolver 10/20 Rake 模擬精確四張牌矩陣</div>
-
-    <div style="background: #222; padding: 20px; border-radius: 8px; border: 1px solid #444; margin-top: 15px;">
-        <label>請從下方撲克牌矩陣中點選 4 張起手牌：</label>
-        
-        <div class="deck-container" id="poker-deck"></div>
-
-        <div class="hint-text">※ 點選下方撲克牌可直接加入；點擊上方已選格子可將該牌移除。</div>
-
-        <label style="text-align: center; margin-bottom: 5px;">當前已選擇手牌</label>
-        <div class="selected-display">
-            <div class="display-slot" id="slot-0" onclick="removeCardByIndex(0)">-</div>
-            <div class="display-slot" id="slot-1" onclick="removeCardByIndex(1)">-</div>
-            <div class="display-slot" id="slot-2" onclick="removeCardByIndex(2)">-</div>
-            <div class="display-slot" id="slot-3" onclick="removeCardByIndex(3)">-</div>
-        </div>
-
-        <button id="btn-exact-calc" onclick="calculateRFI()" disabled>請先選滿 4 張牌</button>
+<div class="dashboard">
+    <div class="header">
+        <h1>奧馬哈 (PLO) 開牌範圍表</h1>
+        <!--<p>整合式聯調版：新增跨位置總搜尋功能，一鍵透視手牌落點與即時策略指導。</p>-->
     </div>
 
-    <div id="result-area" class="result-box" style="display:none;">
-        <div class="result-title" id="hand-parsed-title">手牌分析結果</div>
-        <p style="margin-top:0; color:#ccc; font-size: 1.05em;" id="hand-description"></p>
-        
-        <div style="margin-bottom: 12px; font-weight: bold; color: #ddd;">各位置 RFI 開牌建議：</div>
-        <div class="pos-grid">
-            <div class="pos-card" id="pos-UTG">槍口位<br>UTG</div>
-            <div class="pos-card" id="pos-HJ">劫持位<br>HJ</div>
-            <div class="pos-card" id="pos-CO">關位<br>CO</div>
-            <div class="pos-card" id="pos-BTN">鈕扣位<br>BTN</div>
-            <div class="pos-card" id="pos-SB">小盲位<br>SB</div>
+    <!-- ─── 🚀 全新區塊：跨位置總搜尋決策面板 ─── -->
+    <div class="global-search-card">
+        <div class="global-search-title">🔮 開牌範圍查詢</div>
+        <div class="global-search-box">
+            <input type="text" id="global-search-input" class="global-input" placeholder="輸入要查詢的精準手牌組合（例如: AAKK 或 [AQ][AQ]）" onkeypress="if(event.key === 'Enter') executeGlobalSearch()">
+            <button class="global-btn" onclick="executeGlobalSearch()">開始查詢</button>
         </div>
-        
-        <div style="margin-top:20px; font-size:0.88em; color:#aaa; text-align: center;">
-            <span style="display:inline-block; width:15px; height:15px; background:#2e7d32; vertical-align:middle; border-radius:3px;"></span> 100% 必須開牌 | 
-            <span style="display:inline-block; width:15px; height:15px; background:#f57c00; vertical-align:middle; border-radius:3px;"></span> 混合策略 (依牌面微調) | 
-            <span style="display:inline-block; width:15px; height:15px; background:#c62828; vertical-align:middle; border-radius:3px;"></span> 棄牌 (Fold)
+        <!-- 決策回饋燈號區 -->
+        <div class="decision-grid" id="global-decision-output">
+            <!-- 初始提示 -->
+            <div style="grid-column: 1/-1; text-align: center; color: #64748b; font-style: italic; padding: 10px;">
+                請在上方輸入手牌組合並點擊開始查詢...
+            </div>
         </div>
+    </div>
+    <!-- ────────────────────────────────────── -->
+
+    <div class="nav-tabs" id="dynamic-tabs"></div>
+
+    <div class="controls-grid">
+        <div class="legend">
+            <span class="legend-title">四色規則：</span>
+            <span class="suit-indicator" style="background: #334155; color: #f8fafc;">♠ 黑桃</span>
+            <span class="suit-indicator" style="background: #991b1b; color: #fca5a5;">♥ 紅心</span>
+            <span class="suit-indicator" style="background: #075985; color: #7dd3fc;">♦ 方塊</span>
+            <span class="suit-indicator" style="background: #166534; color: #86efac;">♣ 草花</span>
+        </div>
+
+        <div class="search-box-container">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="legend-title" style="color: #38bdf8;">🔍 單一範圍內智慧過濾</span>
+                <span id="search-count" class="stats-badge">載入中...</span>
+            </div>
+            <input type="text" id="search-input" class="search-input" placeholder="輸入手牌過濾（無視括號，如輸入 AAA2）" oninput="triggerSearch()">
+        </div>
+    </div>
+
+    <div class="data-section">
+        <div style="margin-bottom: 15px;">
+            <span id="current-position-title" style="font-weight: bold; font-size: 16px; color: #38bdf8;">📍 載入中...</span>
+        </div>
+
+        <table id="range-table">
+            <thead>
+                <tr>
+                    <th>原始代碼</th>
+                    <th>四色實體牌呈現 (4-Color Hand)</th>
+                    <th>權重 (Weight)</th>
+                    <th>預期價值 (EV)</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <tr>
+                    <td colspan="4" class="empty-state">請選擇上方範圍按鈕...</td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 </div>
 
 <script>
-    // Upswing RFI Matrix Data
-    const rfiDatabase = {
-        "PAIRS": {
-            "AA": { UTG: [100, 100, 100], HJ: [100, 100, 100], CO: [100, 100, 100], BTN: [100, 100, 100], SB: [33, 84, 93] },
-            "KK": { UTG: [100, 78, 35],   HJ: [100, 90, 55],   CO: [100, 97, 88],   BTN: [100, 99, 96],  SB: [49, 74, 32] },
-            "QQ": { UTG: [87, 43, 24],    HJ: [93, 61, 31],    CO: [100, 77, 46],   BTN: [100, 98, 86],  SB: [72, 72, 50] },
-            "JJ": { UTG: [76, 34, 15],    HJ: [83, 43, 20],    CO: [93, 65, 32],    BTN: [100, 92, 66],  SB: [74, 67, 45] },
-            "TT": { UTG: [57, 33, 10],    HJ: [71, 36, 17],    CO: [84, 59, 27],    BTN: [100, 83, 63],  SB: [72, 62, 44] },
-            "99-66": { UTG: [49, 14, 2],  HJ: [57, 20, 3],     CO: [68, 32, 6],     BTN: [90, 58, 19],   SB: [73, 40, 13] },
-            "55-22": { UTG: [23, 6, 1],   HJ: [32, 7, 1],      CO: [45, 10, 1],     BTN: [76, 28, 3],    SB: [43, 8, 1] }
-        },
-        "NON_PAIRS": {
-            "0G": { UTG: [90, 71, 20], HJ: [90, 78, 30], CO: [90, 80, 30], BTN: [97, 80, 40], SB: [67, 52, 30] },
-            "1G": { UTG: [93, 49, 11], HJ: [93, 55, 15], CO: [93, 65, 22], BTN: [94, 81, 41], SB: [72, 48, 19] },
-            "2G": { UTG: [58, 16, 4],  HJ: [61, 19, 8],  CO: [67, 27, 2],  BTN: [72, 48, 29], SB: [51, 39, 5] },
-            "AKT": { UTG: [100, 64, 0], HJ: [100, 77, 6], CO: [100, 99, 13], BTN: [100, 100, 100], SB: [77, 77, 25] },
-            "A96": { UTG: [72, 25, 0],  HJ: [76, 36, 0],  CO: [90, 49, 2],  BTN: [100, 73, 35], SB: [74, 54, 18] },
-            "A52": { UTG: [49, 7, 0],   HJ: [57, 10, 0],  CO: [76, 20, 0],  BTN: [93, 43, 2],   SB: [64, 15, 0] },
-            "OtherA": { UTG: [69, 2, 0], HJ: [81, 10, 0], CO: [95, 30, 0],  BTN: [100, 77, 6],  SB: [84, 42, 0] },
-            "Other": { UTG: [20, 1, 0],  HJ: [25, 1, 0],  CO: [36, 6, 0],   BTN: [60, 20, 3],   SB: [39, 13, 0] }
-        }
+    let currentConfigItem = null;
+
+    const suitStyles = {
+        'Spades':   { symbol: '♠', color: '#f8fafc', bg: '#334155' },
+        'Hearts':   { symbol: '♥', color: '#fca5a5', bg: '#991b1b' },
+        'Diamonds': { symbol: '♦', color: '#7dd3fc', bg: '#075985' },
+        'Clubs':    { symbol: '♣', color: '#86efac', bg: '#166534' }
     };
 
-    const cardOrder = "23456789TJQKA";
-    const suitsData = [
-        { key: 's', symbol: '♠', name: 'suit-s' },
-        { key: 'h', symbol: '♥', name: 'suit-h' },
-        { key: 'd', symbol: '♦', name: 'suit-d' },
-        { key: 'c', symbol: '♣', name: 'suit-c' }
-    ];
+    window.onload = function() {
+        if (!window.PLO_CONFIG || !window.PLO_CONFIG.positions || window.PLO_CONFIG.positions.length === 0) {
+            document.getElementById('table-body').innerHTML = `<tr><td colspan="4" class="empty-state" style="color: #f87171;">錯誤：未能在 config.js 中找到任何設定！</td></tr>`;
+            return;
+        }
+        initTabs();
+    };
 
-    let selectedCards = []; 
+    function initTabs() {
+        const container = document.getElementById('dynamic-tabs');
+        container.innerHTML = '';
+        window.PLO_CONFIG.positions.forEach((pos, index) => {
+            const btn = document.createElement('button');
+            btn.className = `tab-btn ${index === 0 ? 'active' : ''}`;
+            btn.id = `btn-${pos.id}`;
+            btn.textContent = pos.name;
+            btn.onclick = () => switchPosition(pos.id);
+            container.appendChild(btn);
+        });
+        switchPosition(window.PLO_CONFIG.positions[0].id);
+    }
 
-    function initDeck() {
-        const deckContainer = document.getElementById('poker-deck');
-        deckContainer.innerHTML = '';
-
-        suitsData.forEach(suit => {
-            const row = document.createElement('div');
-            row.className = 'suit-row';
-            
-            const reversedValues = cardOrder.split('').reverse();
-            reversedValues.forEach(val => {
-                const cardEl = document.createElement('div');
-                cardEl.className = `poker-card ${suit.name}`;
-                cardEl.innerText = val + suit.symbol;
-                cardEl.id = `card-${suit.key}${val}`;
-                cardEl.onclick = () => toggleCard(val, suit.key);
-                row.appendChild(cardEl);
-            });
-            deckContainer.appendChild(row);
+    function loadPositionScript(pos) {
+        const globalVarName = `ploData_${pos.id}`;
+        return new Promise((resolve) => {
+            if (window[globalVarName]) {
+                resolve(window[globalVarName]);
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = pos.file;
+            script.onload = () => resolve(window[globalVarName] || null);
+            script.onerror = () => resolve(null);
+            document.head.appendChild(script);
         });
     }
 
-    function toggleCard(val, suitKey) {
-        const cardId = `card-${suitKey}${val}`;
-        const index = selectedCards.findIndex(c => c.v === val && c.s === suitKey);
+    function switchPosition(id) {
+        const target = window.PLO_CONFIG.positions.find(p => p.id === id);
+        if (!target) return;
+        currentConfigItem = target;
 
-        if (index > -1) {
-            removeCardByIndex(index);
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.id === `btn-${id}`);
+        });
+
+        document.getElementById('current-position-title').textContent = `📍 當前範圍：${target.name} (檔案: ${target.file})`;
+        document.getElementById('search-input').value = '';
+
+        const globalVarName = `ploData_${target.id}`;
+        if (window[globalVarName]) {
+            renderTable(window[globalVarName].items);
         } else {
-            if (selectedCards.length < 4) {
-                selectedCards.push({ v: val, s: suitKey });
-                document.getElementById(cardId).classList.add('selected');
-                updateSelectedDisplay();
-            }
+            document.getElementById('table-body').innerHTML = `<tr><td colspan="4" class="empty-state">正在從本地載入 ${target.file} ...</td></tr>`;
+            loadPositionScript(target).then(data => {
+                if (data) renderTable(data.items);
+                else document.getElementById('table-body').innerHTML = `<tr><td colspan="4" class="empty-state" style="color: #f87171;">檔案載入失敗或內容錯誤。</td></tr>`;
+            });
         }
     }
 
-    function removeCardByIndex(index) {
-        if (index >= selectedCards.length) return;
-        const card = selectedCards[index];
-        const cardId = `card-${card.s}${card.v}`;
+    // 隔離引用與分流花色的核心解析器
+    function parseAdvancedCombo(comboStr) {
+        let availableSuits = ['Spades', 'Hearts', 'Diamonds', 'Clubs'];
+        const cards = [];
+        const tokens = comboStr.match(/\[[^\]]+\]|./g) || [];
+        const groupSuitMap = {};
         
-        const el = document.getElementById(cardId);
-        if (el) el.classList.remove('selected');
-        
-        selectedCards.splice(index, 1);
-        updateSelectedDisplay();
-    }
+        const bracketGroups = tokens.filter(t => t.startsWith('['));
+        bracketGroups.forEach(g => {
+            if (availableSuits.length > 0) {
+                groupSuitMap[g] = availableSuits.shift();
+            } else {
+                groupSuitMap[g] = 'Spades';
+            }
+        });
 
-    function updateSelectedDisplay() {
-        const suitSymbols = { s: '♠', h: '♥', d: '♦', c: '♣' };
-        
-        for (let i = 0; i < 4; i++) {
-            const slot = document.getElementById(`slot-${i}`);
-            if (i < selectedCards.length) {
-                const card = selectedCards[i];
-                slot.innerText = card.v + suitSymbols[card.s];
-                slot.className = `display-slot filled suit-${card.s}`;
+        var i = 0
+
+        tokens.forEach(token => {
+            if (token.startsWith('[')) {
+				i += 1
+                const suitName = groupSuitMap[token];
+                const ranks = token.replace(/[\[\]]/g, '');
+				if (i == 2){
+					for (let r of ranks) {
+						cards.push({ rank: r, suit: suitStyles['Clubs'].symbol, color: suitStyles['Clubs'].color, bg: suitStyles['Clubs'].bg });
+					}
+					
+				}
+				else {
+					for (let r of ranks) {
+						cards.push({ rank: r, suit: suitStyles[suitName].symbol, color: suitStyles[suitName].color, bg: suitStyles[suitName].bg });
+					}
+					
+				}
                 
-                if (card.s === 's') slot.style.color = '#222';
-                else if (card.s === 'h') slot.style.color = '#d32f2f';
-                else if (card.s === 'd') slot.style.color = '#1976d2';
-                else if (card.s === 'c') slot.style.color = '#388e3c';
             } else {
-                slot.innerText = '-';
-                slot.className = 'display-slot';
-                slot.style.color = '#555';
+                const suitName = availableSuits.length ? availableSuits.shift() : 'Clubs';
+                cards.push({ rank: token, suit: suitStyles[suitName].symbol, color: suitStyles[suitName].color, bg: suitStyles[suitName].bg });
             }
-        }
-
-        const btn = document.getElementById('btn-exact-calc');
-        if (selectedCards.length === 4) {
-            btn.disabled = false;
-            btn.innerText = "自動分析起手牌 RFI";
-        } else {
-            btn.disabled = true;
-            btn.innerText = `請先選滿 4 張牌 (目前已選 ${selectedCards.length} 張)`;
-        }
+        });
+        return cards;
     }
 
-    function calculateRFI() {
-        if (selectedCards.length !== 4) return;
-
-        let handType = ""; 
-        let subClass = ""; 
-        let suitType = ""; 
-        let suitIndex = 0; 
-        let desc = "";
-
-        let cards = [...selectedCards].sort((a,b) => cardOrder.indexOf(b.v) - cardOrder.indexOf(a.v));
-        const vals = cards.map(c => c.v);
-        const suits = cards.map(c => c.s);
-        const suitSymbols = { s: '♠', h: '♥', d: '♦', c: '♣' };
-        const handString = cards.map(c => c.v + suitSymbols[c.s]).join(" ");
-
-        // 1. 判斷同花結構
-        let suitCounts = {};
-        suits.forEach(s => suitCounts[s] = (suitCounts[s] || 0) + 1);
-        let counts = Object.values(suitCounts).sort((a,b) => b-a);
-
-        if (counts[0] === 2 && counts[1] === 2) {
-            suitType = "ds"; 
-        } else if (counts[0] >= 2) {
-            suitType = "ss"; 
-        } else {
-            suitType = "r";  
-        }
-
-        // 2. 判斷成對/牌型類別
-        let valCounts = {};
-        vals.forEach(v => valCounts[v] = (valCounts[v] || 0) + 1);
-        let maxCount = Math.max(...Object.values(valCounts));
-
-        if (maxCount >= 2) {
-            handType = "PAIRS";
-            let pairedVal = "";
-            for(let v of vals) {
-                if(valCounts[v] >= 2) { pairedVal = v; break; }
-            }
-            
-            if (pairedVal === 'A') subClass = "AA";
-            else if (pairedVal === 'K') subClass = "KK";
-            else if (pairedVal === 'Q') subClass = "QQ";
-            else if (pairedVal === 'J') subClass = "JJ";
-            else if (pairedVal === 'T') subClass = "TT";
-            else if ("9876".includes(pairedVal)) subClass = "99-66";
-            else subClass = "55-22";
-            
-            desc = `解析手牌: ${handString} (${suitType.toUpperCase()}) -> 歸類為對子 [${subClass}]`;
-        } else {
-            handType = "NON_PAIRS";
-            
-            let ranks = vals.map(v => cardOrder.indexOf(v)); 
-            let totalSpan = ranks[0] - ranks[3];
-            
-            let hasAce = vals.includes('A');
-            let broadwayCount = vals.filter(v => "KQT".includes(v)).length; 
-            let midCount = vals.filter(v => "9876".includes(v)).length;
-            let lowCount = vals.filter(v => "5432".includes(v)).length;
-
-            if (totalSpan === 3) {
-                subClass = "0G"; 
-            } else if (totalSpan === 4) {
-                subClass = "1G"; 
-            } else if (totalSpan === 5) {
-                subClass = "2G"; 
-            } else if (hasAce) {
-                if (broadwayCount >= 2) subClass = "AKT";
-                else if (midCount >= 2) subClass = "A96";
-                else if (lowCount >= 2) subClass = "A52";
-                else subClass = "OtherA";
-            } else {
-                subClass = "Other";
-            }
-            
-            desc = `解析手牌: ${handString} (${suitType.toUpperCase()}) -> 歸類為非對子結構 [${subClass}]`;
-        }
-
-        suitIndex = (suitType === "ds") ? 0 : (suitType === "ss" ? 1 : 2);
-        const data = rfiDatabase[handType][subClass];
+    /* ─── 🚀 核心升級：跨位置總搜尋（支援盲猜還原真實花色） ─── */
+    /* ─── 🚀 核心重構：跨位置總搜尋（盲猜模式顯示所有符合的真實花色組合） ─── */
+    async function executeGlobalSearch() {
+        const queryInput = document.getElementById('global-search-input').value.trim();
+        const outputContainer = document.getElementById('global-decision-output');
         
-        document.getElementById('hand-description').innerText = desc;
-        updatePosDOM("UTG", data.UTG[suitIndex]);
-        updatePosDOM("HJ", data.HJ[suitIndex]);
-        updatePosDOM("CO", data.CO[suitIndex]);
-        updatePosDOM("BTN", data.BTN[suitIndex]);
-        updatePosDOM("SB", data.SB[suitIndex]);
-
-        document.getElementById('result-area').style.display = 'block';
-    }
-
-    function updatePosDOM(pos, freq) {
-        const el = document.getElementById(`pos-${pos}`);
-        let text = "";
-        let cssClass = "";
-
-        if (freq === 100) {
-            text = "100% 開牌";
-            cssClass = "status-yes";
-        } else if (freq === 0) {
-            text = "棄牌 (0%)";
-            cssClass = "status-no";
-        } else {
-            text = `混合策略 (${freq}%)`;
-            cssClass = "status-maybe";
+        if (!queryInput) {
+            outputContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #f87171; font-weight: bold;">請輸入有效手牌代碼！</div>`;
+            return;
         }
 
-        el.className = `pos-card ${cssClass}`;
-        el.innerHTML = `${getPosName(pos)}<br><b style="font-size:1.1em;">${text}</b>`;
+        outputContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #38bdf8; font-style: italic;">智算核心正在背景全速提取並校對所有戰術位置資料...</div>`;
+
+        const cleanQuery = queryInput.replace(/[\[\]]/g, '').toUpperCase();
+        const sortedQuery = cleanQuery.split('').sort().join('');
+        const isExactMatchMode = (queryInput.includes('[') || queryInput.includes(']'));
+
+        // 平行非同步載入所有位置的 Script
+        const loadPromises = window.PLO_CONFIG.positions.map(pos => loadPositionScript(pos));
+        await Promise.all(loadPromises);
+
+        let htmlResults = '';
+        let hasAnyOpen = false;
+
+        window.PLO_CONFIG.positions.forEach(pos => {
+            const globalVarName = `ploData_${pos.id}`;
+            const data = window[globalVarName];
+            let matchedItems = []; // 儲存該位置所有符合條件的組合
+
+            if (data && data.items) {
+                // 篩選出所有 weight === 1 的手牌  //改成>= 0.5
+                const validItems = data.items.filter(item => Number(item.weight) >= 0.5);
+                
+                if (isExactMatchMode) {
+                    // 精準模式：字串完全一樣
+                    const found = validItems.find(item => item.combo.toUpperCase() === queryInput.toUpperCase());
+                    if (found) matchedItems.push(found);
+                } else {
+                    // 盲猜模式：無視括號，字母排序相同即算匹配（找出該位置「所有」符合的組合）
+                    matchedItems = validItems.filter(item => {
+                        const itemClean = item.combo.replace(/[\[\]]/g, '').toUpperCase();
+                        return itemClean.split('').sort().join('') === sortedQuery;
+                    });
+                }
+            }
+
+            if (matchedItems.length > 0) {
+                hasAnyOpen = true;
+                
+                // 迭代生成該位置所有符合的手牌實體撲克牌 HTML
+                let allCombosHtml = '<div style="display: flex; flex-direction: column; gap: 12px; margin: 10px 0; max-height: 200px; overflow-y: auto; padding-right: 4px;">';
+                
+                matchedItems.forEach(match => {
+                    const cards = parseAdvancedCombo(match.combo);
+                    let cardsHtml = '<div class="card-container" style="justify-content: center; gap: 3px;">';
+                    cards.forEach(card => {
+                        cardsHtml += `
+                            <div class="poker-card" style="background-color: ${card.bg}; color: ${card.color}; width: 26px; height: 36px; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);">
+                                <div style="font-weight: 900;">${card.rank}</div>
+                                <div class="suit" style="font-size: 8px; margin-top: -4px;">${card.suit}</div>
+                            </div>`;
+                    });
+                    cardsHtml += '</div>';
+
+                    // 每一組花色附帶它自己的 EV 標籤
+                    allCombosHtml += `
+                        <div style="background: rgba(0,0,0,0.2); padding: 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                            <div style="font-size: 11px; color: #94a3b8; font-family: monospace; margin-bottom: 4px;">${match.combo}</div>
+                            ${cardsHtml}
+                            <div class="ev-label" style="margin-top: 4px; font-size: 11px;">EV: +${Number(match.ev).toFixed(2)}</div>
+                        </div>
+                    `;
+                });
+                
+                allCombosHtml += '</div>';
+
+                htmlResults += `
+                    <div class="decision-box open-action" style="display: flex; flex-direction: column; justify-content: space-between; min-height: 180px;">
+                        <div>
+                            <div class="pos-label" style="font-size: 15px; color: #ffffff;">${pos.name}</div>
+                            <div class="action-label action-open" style="font-size: 16px;">🟢 OPEN (${matchedItems.length}組)</div>
+                        </div>
+                        
+                        <!-- 渲染出來的所有真實花色清單 -->
+                        ${allCombosHtml}
+                        
+                        <div style="font-size: 11px; color: #64748b;">位置戰術核對完畢</div>
+                    </div>
+                `;
+            } else {
+                // 蓋牌 action 維持簡潔外觀
+                htmlResults += `
+                    <div class="decision-box fold-action" style="display: flex; flex-direction: column; justify-content: center; min-height: 180px;">
+                        <div class="pos-label">${pos.name}</div>
+                        <div class="action-label action-fold">❌ FOLD</div>
+                        <div class="ev-label" style="color:#475569; margin-top: 15px;">--</div>
+                    </div>
+                `;
+            }
+        });
+
+        // 輸出頂部總結橫幅
+        if (!hasAnyOpen) {
+            htmlResults = `
+                <div style="grid-column: 1/-1; background: #7f1d1d; border: 2px solid #ef4444; color: #fca5a5; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 10px;">
+                    ⚠️ 警報：字面 "${cleanQuery}" 的任何花色在當前位置皆無 weight = 0.5以上 的開牌範圍！【 建議直接蓋牌 (FOLD) 】
+                </div>
+            ` + htmlResults;
+        } else {
+            htmlResults = `
+                <div style="grid-column: 1/-1; background: #064e3b; border: 2px solid #10b981; color: #a7f3d0; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 10px;">
+                    ✅ 查詢完畢！已為您列出各位置中所有符合字面 "${cleanQuery}" 且權重為 0.5以上 的真實花色組合。
+                </div>
+            ` + htmlResults;
+        }
+
+        outputContainer.innerHTML = htmlResults;
     }
 
-    function getPosName(pos) {
-        if(pos === "UTG") return "槍口位 (UTG)";
-        if(pos === "HJ") return "劫持位 (HJ)";
-        if(pos === "CO") return "關位 (CO)";
-        if(pos === "BTN") return "鈕扣位 (BTN)";
-        if(pos === "SB") return "小盲位 (SB)";
-        return pos;
+    function triggerSearch() {
+        if (!currentConfigItem) return;
+        const globalVarName = `ploData_${currentConfigItem.id}`;
+        if (window[globalVarName]) {
+            renderTable(window[globalVarName].items);
+        }
     }
 
-    window.onload = function() {
-        initDeck();
-    };
+    function renderTable(items) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+
+        const searchQuery = document.getElementById('search-input').value.trim().toUpperCase();
+        const cleanQuery = searchQuery.replace(/[\[\]]/g, '');
+        const sortedQuery = cleanQuery.split('').sort().join('');
+
+        let filteredItems = items.filter(item => Number(item.weight) === 1);
+
+        if (cleanQuery) {
+            filteredItems = filteredItems.filter(item => {
+                const cleanCombo = item.combo.replace(/[\[\]]/g, '').toUpperCase();
+                const sortedCombo = cleanCombo.split('').sort().join('');
+                if (cleanQuery.length === 4) {
+                    return sortedCombo === sortedQuery;
+                } else {
+                    return cleanCombo.includes(cleanQuery) || sortedCombo.includes(sortedQuery);
+                }
+            });
+        }
+
+        const countBadge = document.getElementById('search-count');
+        countBadge.textContent = cleanQuery ? `找到 ${filteredItems.length} 筆結果` : `符合權重 0.5以上 手牌 (${filteredItems.length} 筆)`;
+        countBadge.style.background = cleanQuery ? '#0284c7' : '#334155';
+        countBadge.style.color = cleanQuery ? '#ffffff' : '#94a3b8';
+
+        if (filteredItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-state">目前沒有符合 權重>=0.5 且 匹配的手牌組合</td></tr>';
+            return;
+        }
+
+        filteredItems.forEach(item => {
+            const cards = parseAdvancedCombo(item.combo);
+            let cardsHtml = '<div class="card-container">';
+            cards.forEach(card => {
+                cardsHtml += `<div class="poker-card" style="background-color: ${card.bg}; color: ${card.color};"><div>${card.rank}</div><div class="suit">${card.suit}</div></div>`;
+            });
+            cardsHtml += '</div>';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-family: monospace; font-size: 15px; font-weight: bold; color: #94a3b8;">${item.combo}</td>
+                <td>${cardsHtml}</td>
+                <td><span class="weight-text">${Number(item.weight).toFixed(1)}</span></td>
+                <td><span class="ev-text">+${Number(item.ev).toFixed(2)}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
 </script>
 </body>
 </html>
