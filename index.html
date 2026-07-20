@@ -571,6 +571,8 @@
                 }
             });
         }
+		
+		filteredItems.sort((a, b) => Number(a.ev) - Number(b.ev));
 
         const countBadge = document.getElementById('search-count');
         countBadge.textContent = cleanQuery ? `找到 ${filteredItems.length} 筆結果` : `符合權重 0.5以上 手牌 (${filteredItems.length} 筆)`;
