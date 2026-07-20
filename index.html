@@ -473,7 +473,7 @@
                 hasAnyOpen = true;
                 
                 // 迭代生成該位置所有符合的手牌實體撲克牌 HTML
-                let allCombosHtml = '<div style="display: flex; flex-direction: column; gap: 12px; margin: 10px 0; max-height: 200px; overflow-y: auto; padding-right: 4px;">';
+                let allCombosHtml = '<div style="width: 110%;flex-direction: column; gap: 12px; margin: 10px 0; max-height: 200px; overflow-y: auto; padding-right: 4px;">';
                 
                 matchedItems.forEach(match => {
                     const cards = parseAdvancedCombo(match.combo);
@@ -500,7 +500,7 @@
                 allCombosHtml += '</div>';
 
                 htmlResults += `
-                    <div class="decision-box open-action" style="display: flex; flex-direction: column; justify-content: space-between; min-height: 180px;">
+                    <div class="decision-box open-action" style="display: flex;overflow-x: hidden; flex-direction: column; justify-content: space-between; min-height: 180px;">
                         <div>
                             <div class="pos-label" style="font-size: 15px; color: #ffffff;">${pos.name}</div>
                             <div class="action-label action-open" style="font-size: 16px;">🟢 OPEN (${matchedItems.length}組)</div>
