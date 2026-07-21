@@ -43,7 +43,26 @@ window.PLO_CONFIG = {
         { id: "BB_3B_SB",  		name: "BB 3Bet vs SB Open",   file: "data-bb-3b-sb.js" },
         { id: "BB_CALL_SB",  	name: "BB Call vs SB Open",   file: "data-bb-call-sb.js" },
 		
+		{ id: "UTG_4B_MP",  	name: "UTG 4Bet vs MP 3Bet",   file: "data-utg-4b-mp.js" },
+        { id: "UTG_CALL_MP_3B",  	name: "UTG Call vs MP 3Bet",   file: "data-utg-call-mp-3b.js" },
         { id: "UTG_4B_BTN",  	name: "UTG 4Bet vs BTN 3Bet",   file: "data-utg-4b-btn.js" },
-        { id: "UTG_CALL_BTN_3B",  	name: "UTG Call vs BTN 3Bet",   file: "data-utg-call-btn-3b.js" }
+        { id: "UTG_CALL_BTN_3B",  	name: "UTG Call vs BTN 3Bet",   file: "data-utg-call-btn-3b.js" },
+		{ id: "UTG_4B_SB",  	name: "UTG 4Bet vs SB 3Bet",   file: "data-utg-4b-sb.js" },
+		{ id: "UTG_CALL_SB_3B",  	name: "UTG Call vs SB 3Bet",   file: "data-utg-call-sb-3b.js" },
+		{ id: "UTG_4B_BB",  	name: "UTG 4Bet vs BB 3Bet",   file: "data-utg-4b-bb.js" },
+		{ id: "UTG_CALL_BB_3B",  	name: "UTG Call vs BB 3Bet",   file: "data-utg-call-bb-3b.js" },
+		
+		{ id: "CO_4B_BTN",  	name: "CO 4Bet vs BTN 3Bet",   file: "data-co-4b-btn.js" },
+		{ id: "CO_CALL_BTN_3B",  	name: "CO Call vs BTN 3Bet",   file: "data-co-call-btn-3b.js" },
+		{ id: "CO_4B_SB",  	name: "CO 4Bet vs SB 3Bet",   file: "data-co-4b-sb.js" },
+		{ id: "CO_CALL_SB_3B",  	name: "CO Call vs SB 3Bet",   file: "data-co-call-sb-3b.js" },
+		{ id: "CO_4B_BB",  	name: "CO 4Bet vs BB 3Bet",   file: "data-co-4b-bb.js" },
+		{ id: "CO_CALL_BB_3B",  	name: "CO Call vs BB 3Bet",   file: "data-co-call-bb-3b.js" },
+		
+		{ id: "BTN_4B_SB",  	name: "BTN 4Bet vs SB 3Bet",   file: "data-btn-4b-sb.js" },
+		{ id: "BTN_CALL_SB_3B",  	name: "BTN Call vs SB 3Bet",   file: "data-btn-call-sb-3b.js" },
+		{ id: "BTN_4B_BB",  	name: "BTN 4Bet vs BB 3Bet",   file: "data-btn-4b-bb.js" },
+		{ id: "BTN_CALL_BB_3B",  	name: "BTN Call vs BB 3Bet",   file: "data-btn-call-bb-3b.js" },
+		
     ]
 };
