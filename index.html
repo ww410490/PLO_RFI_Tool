@@ -238,6 +238,36 @@
         .ev-text { color: #fbbf24; font-weight: 600; font-family: monospace; font-size: 15px; }
         .empty-state { text-align: center; color: #64748b; padding: 40px; font-style: italic; }
         .stats-badge { font-size: 12px; background: #334155; color: #94a3b8; padding: 2px 8px; border-radius: 12px; }
+		
+		/* 戰術分組外框 */
+		.tab-group {
+			background: #1e293b;
+			border: 1px solid #334155;
+			border-radius: 8px;
+			padding: 12px;
+			margin-bottom: 12px;
+		}
+		
+		/* 群組標題 */
+		.tab-group-title {
+			font-size: 13px;
+			font-weight: 800;
+			color: #38bdf8;
+			letter-spacing: 0.05em;
+			margin-bottom: 8px;
+			padding-bottom: 4px;
+			border-bottom: 1px dashed #334155;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		
+		/* 按鈕網格包裝 */
+		.tab-group-buttons {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
     </style>
 </head>
 <body>
@@ -296,7 +326,7 @@
                     <th>原始代碼</th>
                     <th>四色實體牌呈現 (4-Color Hand)</th>
                     <th>權重 (Weight)</th>
-                    <th>預期價值 (EV)</th>
+                    <th>預期價值 (EV/100 hands)</th>
                 </tr>
             </thead>
             <tbody id="table-body">
@@ -329,14 +359,83 @@
     function initTabs() {
         const container = document.getElementById('dynamic-tabs');
         container.innerHTML = '';
-        window.PLO_CONFIG.positions.forEach((pos, index) => {
-            const btn = document.createElement('button');
-            btn.className = `tab-btn ${index === 0 ? 'active' : ''}`;
-            btn.id = `btn-${pos.id}`;
-            btn.textContent = pos.name;
-            btn.onclick = () => switchPosition(pos.id);
-            container.appendChild(btn);
+
+        // 1. 定義分類順序與比對規則 (依 id 開頭)
+        const categories = [
+            { key: 'UTG', title: '🛡️ UTG 戰術範圍 (RFI / vs 3Bet)' },
+            { key: 'MP',  title: '⚔️ MP 戰術範圍 (vs UTG / Squeeze)' },
+            { key: 'CO',  title: '🎯 CO 戰術範圍 (vs Open / vs 3Bet)' },
+            { key: 'BTN', title: '🔥 BTN 戰術範圍 (vs Open / vs 3Bet / Squeeze)' },
+            { key: 'SB',  title: '💰 SB 戰術範圍 (vs Open / vs 3Bet / Squeeze)' },
+            { key: 'BB',  title: '🏰 BB 戰術範圍 (vs Open / Squeeze)' }
+        ];
+
+        // 2. 將 config 中的按鈕歸類到各分組
+        categories.forEach(cat => {
+            // 找出 ID 開頭符合該分類 key 的所有項目 (例如 'UTG' 或 'UTG_...')
+            const matchedPositions = window.PLO_CONFIG.positions.filter(pos => {
+                const prefix = pos.id.split('_')[0];
+                return prefix === cat.key;
+            });
+
+            if (matchedPositions.length === 0) return;
+
+            // 建立該群組的外框
+            const groupEl = document.createElement('div');
+            groupEl.className = 'tab-group';
+
+            // 建立群組標題
+            const titleEl = document.createElement('div');
+            titleEl.className = 'tab-group-title';
+            titleEl.textContent = `${cat.title} (${matchedPositions.length})`;
+            groupEl.appendChild(titleEl);
+
+            // 建立按鈕容器
+            const btnContainer = document.createElement('div');
+            btnContainer.className = 'tab-group-buttons';
+
+            // 產生該群組的所有按鈕
+            matchedPositions.forEach(pos => {
+                const btn = document.createElement('button');
+                btn.className = 'tab-btn';
+                btn.id = `btn-${pos.id}`;
+                btn.textContent = pos.name;
+                btn.onclick = () => switchPosition(pos.id);
+                btnContainer.appendChild(btn);
+            });
+
+            groupEl.appendChild(btnContainer);
+            container.appendChild(groupEl);
         });
+
+        // 3. 處理未歸類在上述關鍵字中的其他位置 (備用防呆機制)
+        const knownKeys = categories.map(c => c.key);
+        const otherPositions = window.PLO_CONFIG.positions.filter(pos => {
+            const prefix = pos.id.split('_')[0];
+            return !knownKeys.includes(prefix);
+        });
+
+        if (otherPositions.length > 0) {
+            const groupEl = document.createElement('div');
+            groupEl.className = 'tab-group';
+            groupEl.innerHTML = `<div class="tab-group-title">📂 其他自訂範圍 (${otherPositions.length})</div>`;
+            const btnContainer = document.createElement('div');
+            btnContainer.className = 'tab-group-buttons';
+
+            otherPositions.forEach(pos => {
+                const btn = document.createElement('button');
+                btn.className = 'tab-btn';
+                btn.id = `btn-${pos.id}`;
+                btn.textContent = pos.name;
+                btn.onclick = () => switchPosition(pos.id);
+                btnContainer.appendChild(btn);
+            });
+
+            groupEl.appendChild(btnContainer);
+            container.appendChild(groupEl);
+        }
+
+        // 預設選取第一個位置
         switchPosition(window.PLO_CONFIG.positions[0].id);
     }
 
@@ -425,6 +524,8 @@
 
     /* ─── 🚀 核心升級：跨位置總搜尋（支援盲猜還原真實花色） ─── */
     /* ─── 🚀 核心重構：跨位置總搜尋（盲猜模式顯示所有符合的真實花色組合） ─── */
+    /* ─── 🚀 總搜尋核心：依位置群組 (UTG/MP/CO/BTN/SB/BB) 分類顯示結果 ─── */
+    /* ─── 🚀 總搜尋核心：依位置群組分類 + 可收折隱藏區域 ─── */
     async function executeGlobalSearch() {
         const queryInput = document.getElementById('global-search-input').value.trim();
         const outputContainer = document.getElementById('global-decision-output');
@@ -440,108 +541,168 @@
         const sortedQuery = cleanQuery.split('').sort().join('');
         const isExactMatchMode = (queryInput.includes('[') || queryInput.includes(']'));
 
-        // 平行非同步載入所有位置的 Script
+        // 平行載入所有位置腳本
         const loadPromises = window.PLO_CONFIG.positions.map(pos => loadPositionScript(pos));
         await Promise.all(loadPromises);
 
-        let htmlResults = '';
+        // 定義標準分組順序
+        const categoryDefs = [
+            { key: 'UTG', title: '🛡️ UTG 戰術組' },
+            { key: 'MP',  title: '⚔️ MP 戰術組' },
+            { key: 'CO',  title: '🎯 CO 戰術組' },
+            { key: 'BTN', title: '🔥 BTN 戰術組' },
+            { key: 'SB',  title: '💰 SB 戰術組' },
+            { key: 'BB',  title: '🏰 BB 戰術組' }
+        ];
+
         let hasAnyOpen = false;
+        let finalGroupsHtml = '';
 
-        window.PLO_CONFIG.positions.forEach(pos => {
-            const globalVarName = `ploData_${pos.id}`;
-            const data = window[globalVarName];
-            let matchedItems = []; // 儲存該位置所有符合條件的組合
+        // 依據類別進行掃瞄與渲染
+        categoryDefs.forEach(cat => {
+            // 找出屬於該類別的所有位置 (比對 ID 開頭，如 UTG 或 UTG_...)
+            const catPositions = window.PLO_CONFIG.positions.filter(pos => pos.id.split('_')[0] === cat.key);
+            if (catPositions.length === 0) return;
 
-            if (data && data.items) {
-                // 篩選出所有 weight === 1 的手牌  //改成>= 0.5
-                const validItems = data.items.filter(item => Number(item.weight) >= 0.5);
-                
-                if (isExactMatchMode) {
-                    // 精準模式：字串完全一樣
-                    const found = validItems.find(item => item.combo.toUpperCase() === queryInput.toUpperCase());
-                    if (found) matchedItems.push(found);
-                } else {
-                    // 盲猜模式：無視括號，字母排序相同即算匹配（找出該位置「所有」符合的組合）
-                    matchedItems = validItems.filter(item => {
-                        const itemClean = item.combo.replace(/[\[\]]/g, '').toUpperCase();
-                        return itemClean.split('').sort().join('') === sortedQuery;
-                    });
+            let groupCardsHtml = '';
+            let openCountInGroup = 0;
+
+            catPositions.forEach(pos => {
+                const globalVarName = `ploData_${pos.id}`;
+                const data = window[globalVarName];
+                let matchedItems = [];
+
+                if (data && data.items) {
+                    const validItems = data.items.filter(item => Number(item.weight) >= 0.5);
+                    
+                    if (isExactMatchMode) {
+                        const found = validItems.find(item => item.combo.toUpperCase() === queryInput.toUpperCase());
+                        if (found) matchedItems.push(found);
+                    } else {
+                        matchedItems = validItems.filter(item => {
+                            const itemClean = item.combo.replace(/[\[\]]/g, '').toUpperCase();
+                            return itemClean.split('').sort().join('') === sortedQuery;
+                        });
+                    }
                 }
-            }
 
-            if (matchedItems.length > 0) {
-                hasAnyOpen = true;
-                
-                // 迭代生成該位置所有符合的手牌實體撲克牌 HTML
-                let allCombosHtml = '<div style="width: 110%;flex-direction: column; gap: 12px; margin: 10px 0; max-height: 200px; overflow-y: auto; padding-right: 4px;">';
-                
-                matchedItems.forEach(match => {
-                    const cards = parseAdvancedCombo(match.combo);
-                    let cardsHtml = '<div class="card-container" style="justify-content: center; gap: 3px;">';
-                    cards.forEach(card => {
-                        cardsHtml += `
-                            <div class="poker-card" style="background-color: ${card.bg}; color: ${card.color}; width: 26px; height: 36px; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);">
-                                <div style="font-weight: 900;">${card.rank}</div>
-                                <div class="suit" style="font-size: 8px; margin-top: -4px;">${card.suit}</div>
-                            </div>`;
+                if (matchedItems.length > 0) {
+                    hasAnyOpen = true;
+                    openCountInGroup++;
+                    
+                    // 依 EV 降序（高到低）排序
+                    matchedItems.sort((a, b) => (Number(b.ev) / 2000) - (Number(a.ev) / 2000));
+
+                    let allCombosHtml = '<div style="display: flex; flex-direction: column; gap: 8px; margin: 8px 0; max-height: 180px; overflow-y: auto; padding-right: 4px;">';
+                    
+                    matchedItems.forEach(match => {
+                        const cards = parseAdvancedCombo(match.combo);
+                        let cardsHtml = '<div class="card-container" style="justify-content: center; gap: 3px;">';
+                        cards.forEach(card => {
+                            cardsHtml += `
+                                <div class="poker-card" style="background-color: ${card.bg}; color: ${card.color}; width: 24px; height: 34px; font-size: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);">
+                                    <div style="font-weight: 900;">${card.rank}</div>
+                                    <div class="suit" style="font-size: 8px; margin-top: -4px;">${card.suit}</div>
+                                </div>`;
+                        });
+                        cardsHtml += '</div>';
+
+                        const convertedEv = (Number(match.ev) / 20).toFixed(2);
+
+                        allCombosHtml += `
+                            <div style="background: rgba(0,0,0,0.3); padding: 5px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                                <div style="display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; font-family: monospace; margin-bottom: 2px;">
+                                    <span>${match.combo}</span>
+                                    <span style="color: #34d399; font-weight: bold;">W: ${Number(match.weight).toFixed(2)}</span>
+                                </div>
+                                ${cardsHtml}
+                                <div class="ev-label" style="margin-top: 3px; font-size: 10px;">EV 100: +${convertedEv}</div>
+                            </div>
+                        `;
                     });
-                    cardsHtml += '</div>';
+                    
+                    allCombosHtml += '</div>';
 
-                    // 每一組花色附帶它自己的 EV 標籤
-                    allCombosHtml += `
-                        <div style="background: rgba(0,0,0,0.2); padding: 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
-                            <div style="font-size: 11px; color: #94a3b8; font-family: monospace; margin-bottom: 4px;">${match.combo}</div>
-                            ${cardsHtml}
-                            <div class="ev-label" style="margin-top: 4px; font-size: 11px;">EV: +${Number(match.ev).toFixed(2)}</div>
+                    groupCardsHtml += `
+                        <div class="decision-box open-action" style="display: flex; flex-direction: column; justify-content: space-between; min-height: 160px; background: #064e3b; border-color: #10b981;">
+                            <div>
+                                <div class="pos-label" style="font-size: 13px; color: #ffffff;">${pos.name}</div>
+                                <div class="action-label action-open" style="font-size: 14px; margin-top: 2px;">🟢 OPEN (${matchedItems.length}組)</div>
+                            </div>
+                            ${allCombosHtml}
                         </div>
                     `;
-                });
-                
-                allCombosHtml += '</div>';
-
-                htmlResults += `
-                    <div class="decision-box open-action" style="display: flex;overflow-x: hidden; flex-direction: column; justify-content: space-between; min-height: 180px;">
-                        <div>
-                            <div class="pos-label" style="font-size: 15px; color: #ffffff;">${pos.name}</div>
-                            <div class="action-label action-open" style="font-size: 16px;">🟢 OPEN (${matchedItems.length}組)</div>
+                } else {
+                    groupCardsHtml += `
+                        <div class="decision-box fold-action" style="display: flex; flex-direction: column; justify-content: center; min-height: 160px; background: #1e293b; opacity: 0.6;">
+                            <div class="pos-label" style="font-size: 13px;">${pos.name}</div>
+                            <div class="action-label action-fold" style="font-size: 14px;">❌ FOLD</div>
                         </div>
-                        
-                        <!-- 渲染出來的所有真實花色清單 -->
-                        ${allCombosHtml}
-                        
-                        <div style="font-size: 11px; color: #64748b;">位置戰術核對完畢</div>
+                    `;
+                }
+            });
+
+            // 組合出該戰術組外框與「收折按鈕」
+            const groupId = `group-body-${cat.key}`;
+            const btnId = `group-toggle-${cat.key}`;
+
+            finalGroupsHtml += `
+                <div style="grid-column: 1/-1; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 8px;">
+                    <div style="font-size: 14px; font-weight: 800; color: #38bdf8; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 6px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span>${cat.title}</span>
+                            <span style="font-size: 12px; font-weight: normal; color: ${openCountInGroup > 0 ? '#34d399' : '#64748b'};">
+                                ${openCountInGroup > 0 ? `🟢 有 ${openCountInGroup} 個戰術點可動作` : '❌ 全部位置蓋牌'}
+                            </span>
+                        </div>
+                        <button id="${btnId}" onclick="toggleSearchGroup('${groupId}', '${btnId}')" style="background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer; transition: all 0.2s;">
+                            ▲ 收折
+                        </button>
                     </div>
-                `;
-            } else {
-                // 蓋牌 action 維持簡潔外觀
-                htmlResults += `
-                    <div class="decision-box fold-action" style="display: flex; flex-direction: column; justify-content: center; min-height: 180px;">
-                        <div class="pos-label">${pos.name}</div>
-                        <div class="action-label action-fold">❌ FOLD</div>
-                        <div class="ev-label" style="color:#475569; margin-top: 15px;">--</div>
+                    <div id="${groupId}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; transition: all 0.3s ease;">
+                        ${groupCardsHtml}
                     </div>
-                `;
-            }
+                </div>
+            `;
         });
 
-        // 輸出頂部總結橫幅
+        // 頂部狀態橫幅
         if (!hasAnyOpen) {
-            htmlResults = `
-                <div style="grid-column: 1/-1; background: #7f1d1d; border: 2px solid #ef4444; color: #fca5a5; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 10px;">
-                    ⚠️ 警報：字面 "${cleanQuery}" 的任何花色在當前位置皆無 weight = 0.5以上 的開牌範圍！【 建議直接蓋牌 (FOLD) 】
+            finalGroupsHtml = `
+                <div style="grid-column: 1/-1; background: #7f1d1d; border: 2px solid #ef4444; color: #fca5a5; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 12px;">
+                    ⚠️ 警報：手牌 "${cleanQuery}" 在全盤所有位置與戰術情境下皆無 Weight ≥ 0.5 的開牌組合！【 建議直接蓋牌 (FOLD) 】
                 </div>
-            ` + htmlResults;
+            ` + finalGroupsHtml;
         } else {
-            htmlResults = `
-                <div style="grid-column: 1/-1; background: #064e3b; border: 2px solid #10b981; color: #a7f3d0; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 10px;">
-                    ✅ 查詢完畢！已為您列出各位置中所有符合字面 "${cleanQuery}" 且權重為 0.5以上 的真實花色組合。
+            finalGroupsHtml = `
+                <div style="grid-column: 1/-1; background: #064e3b; border: 2px solid #10b981; color: #a7f3d0; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 12px;">
+                    ✅ 查詢完畢！已依戰術位置（UTG / MP / CO / BTN / SB / BB）為您分類整理所有可動作情境。
                 </div>
-            ` + htmlResults;
+            ` + finalGroupsHtml;
         }
 
-        outputContainer.innerHTML = htmlResults;
+        outputContainer.innerHTML = finalGroupsHtml;
     }
 
+    /* ─── 🔄 切換搜尋結果分組顯示/隱藏 ─── */
+    function toggleSearchGroup(groupId, btnId) {
+        const body = document.getElementById(groupId);
+        const btn = document.getElementById(btnId);
+        if (!body || !btn) return;
+
+        if (body.style.display === 'none') {
+            body.style.display = 'grid';
+            btn.textContent = '▲ 收折';
+            btn.style.background = '#1e293b';
+            btn.style.color = '#cbd5e1';
+        } else {
+            body.style.display = 'none';
+            btn.textContent = '▼ 展開';
+            btn.style.background = '#334155';
+            btn.style.color = '#38bdf8';
+        }
+    }
+	
     function triggerSearch() {
         if (!currentConfigItem) return;
         const globalVarName = `ploData_${currentConfigItem.id}`;
@@ -597,7 +758,7 @@
                 <td style="font-family: monospace; font-size: 15px; font-weight: bold; color: #94a3b8;">${item.combo}</td>
                 <td>${cardsHtml}</td>
                 <td><span class="weight-text">${Number(item.weight).toFixed(1)}</span></td>
-                <td><span class="ev-text">+${Number(item.ev).toFixed(2)}</span></td>
+                <td><span class="ev-text">+${(Number(item.ev) / 20).toFixed(2)}</span></td>
             `;
             tbody.appendChild(tr);
         });
